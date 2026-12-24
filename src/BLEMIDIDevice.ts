@@ -84,7 +84,7 @@ export class BLEMIDIDevice extends EventTarget {
       // Add value change listener
       this.characteristic.addEventListener(
         "characteristicvaluechanged",
-        this.handleMIDICharacteristicValueChanged.bind(this),
+        this.handleMIDICharacteristicValueChanged,
       )
     } catch (error) {
       this.characteristic = null
@@ -99,6 +99,12 @@ export class BLEMIDIDevice extends EventTarget {
    */
   disconnect(): void {
     if (this.characteristic) {
+      // The browser may return the same characteristic on the next connection
+      this.characteristic.removeEventListener(
+        "characteristicvaluechanged",
+        this.handleMIDICharacteristicValueChanged,
+      )
+
       try {
         this.characteristic.stopNotifications().catch((error) => {
           console.error("Error stopping notifications:", error)
@@ -132,7 +138,9 @@ export class BLEMIDIDevice extends EventTarget {
    * @param event The characteristic value changed event
    * @private
    */
-  private handleMIDICharacteristicValueChanged(event: Event): void {
+  private readonly handleMIDICharacteristicValueChanged = (
+    event: Event,
+  ): void => {
     const value = (event.target as BluetoothRemoteGATTCharacteristic).value
     if (value) {
       this.parser.push(value)
